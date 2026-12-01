@@ -25,6 +25,7 @@ export class LoadServerPolicyViewModel extends ViewModel {
         this.loading = false;
         // validated absolute http(s) URL, see HomeServer.getPrivacyPolicyUrl
         this.policyUrl = null;
+        this.policyOrigin = null;
     }
 
     async load() {
@@ -39,6 +40,7 @@ export class LoadServerPolicyViewModel extends ViewModel {
                     // rather than redirecting to it automatically.
                     this.loading = false;
                     this.policyUrl = url;
+                    this.policyOrigin = new URL(url).origin;
                     this.message = `${this.server} privacy policy`;
                 } else {
                     this.loading = false;

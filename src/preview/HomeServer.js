@@ -142,6 +142,7 @@ function parseMxcUrl(url) {
 /**
  * Returns `value` normalised if it is an absolute http: or https: URL, otherwise undefined.
  * Rejects other schemes (e.g. javascript:, data:), relative and protocol-relative URLs.
+ * Any embedded credentials are stripped.
  */
 export function toHttpUrl(value) {
     if (typeof value !== "string") {
@@ -157,6 +158,10 @@ export function toHttpUrl(value) {
     if (url.protocol !== "https:" && url.protocol !== "http:") {
         return;
     }
+    // Strip embedded credentials, as userinfo can disguise the real host when the
+    // URL is displayed, e.g. https://matrix.org%2Fprivacy@evil.example/
+    url.username = "";
+    url.password = "";
     return url.href;
 }
 
