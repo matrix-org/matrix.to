@@ -221,3 +221,12 @@ input[type='text'].large {
 .LoadServerPolicyView h2 {
     margin-top: 0;
 }
+
+.LoadServerPolicyView .message {
+    flex: 1;
+    min-width: 0;
+}
+
+.LoadServerPolicyView code {
+    word-break: break-all;
+}

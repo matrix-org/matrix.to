@@ -57,7 +57,7 @@ async function build() {
     const assets = new AssetMap(targetDir);
     const imageAssets = await copyFolder(path.join(projectDir, "images"), path.join(targetDir, "images"));
     assets.addSubMap(imageAssets);
-    await assets.write(`bundle.js`, await buildJs("src/main.js", assets, ["src/polyfill.js"]));
+    await assets.write(`bundle.js`, await buildJs("src/bootstrap.js", assets, ["src/polyfill.js"]));
     await assets.write(`bundle.css`, await buildCss("css/main.css", targetDir, assets));
     await assets.writeUnhashed(".well-known/apple-app-site-association", buildAppleAssociatedAppsFile(createClients()));
     await assets.writeUnhashed("index.html", await buildHtml(assets));
@@ -70,15 +70,9 @@ async function buildHtml(assets) {
     const devHtml = await fs.readFile(path.join(projectDir, "index.html"), "utf8");
     const doc = loadHtml(devHtml);
     doc("link[rel=stylesheet]").attr("href", assets.resolve(`bundle.css`));
-    const mainScripts = [
-        // this is needed to avoid hitting https://github.com/facebook/regenerator/issues/378
-        // which prevents the whole bundle to load, as our CSP headers don't allow unsafe-eval
-        // and I preferred this over disabling strict mode for the whole bundle
-        `<script type="text/javascript">window.regeneratorRuntime = undefined;</script>`,
-        `<script type="text/javascript" src="${assets.resolve(`bundle.js`)}"></script>`,
-        `<script type="text/javascript">bundle.main(document.body);</script>`
-    ];
-    doc("script#main").replaceWith(mainScripts.join(""));
+    // The bundle runs src/bootstrap.js itself, so no inline script is needed,
+    // keeping the CSP in index.html free of 'unsafe-inline'.
+    doc("script#main").replaceWith(`<script type="text/javascript" src="${assets.resolve(`bundle.js`)}"></script>`);
     return doc.html();
 }
 

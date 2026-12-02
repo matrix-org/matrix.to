@@ -20,7 +20,18 @@ export class LoadServerPolicyView extends TemplateView {
     render(t, vm) {
         return t.div({className: "LoadServerPolicyView card"}, [
             t.div({className: {spinner: true, hidden: vm => !vm.loading}}),
-            t.h2(vm => vm.message)
+            t.div({className: "message"}, [
+                t.h2(vm => vm.message),
+                t.div({className: {hidden: vm => !vm.policyUrl}}, [
+                    t.p(["This link was provided by the homeserver and leads to ", t.strong(vm => vm.policyOrigin || ""), ":"]),
+                    t.p(t.code(vm => vm.policyUrl || "")),
+                    t.a({
+                        href: vm => vm.policyUrl || false,
+                        rel: "noopener noreferrer",
+                        className: "primary fullwidth",
+                    }, "Continue to privacy policy"),
+                ]),
+            ]),
         ]);
     }
 }

@@ -91,22 +91,32 @@ export class HomeServer {
         }
     }
 
+    /**
+     * Looks up the server's privacy policy from the m.login.terms stage of the
+     * registration User-Interactive Auth flow.
+     * The returned URL comes from an untrusted server, so it is only returned if it is
+     * an absolute http(s) URL, as the spec requires for m.login.terms policy URLs.
+     * @return {Promise<string|undefined>} the policy URL, if one was found and is valid
+     */
     async getPrivacyPolicyUrl(lang = "en") {
         const headers = new Map();
         headers.set("Content-Type", "application/json");
         const options = {method: "POST", body: "{}", headers};
         const {status, body}  = await this._request(`${this.baseURL}/_matrix/client/r0/register`, options).response();
-        if (status === 401 && body) {   // Unauthorized
-            const hasTermsStage = body.flows.some(flow => flow.stages.includes("m.login.terms"));
-            if (hasTermsStage) {
-                const privacyPolicy = body.params?.["m.login.terms"]?.policies?.privacy_policy;
-                if (privacyPolicy) {
-                    const firstLang = Object.keys(privacyPolicy).find(k => k !== "version");
-                    let languagePolicy = privacyPolicy[lang] || privacyPolicy[firstLang];
-                    return languagePolicy?.url;
-                }
-            }
+        if (status !== 401 || !body || !Array.isArray(body.flows)) {
+            return;
         }
+        const hasTermsStage = body.flows.some(flow => Array.isArray(flow?.stages) && flow.stages.includes("m.login.terms"));
+        if (!hasTermsStage) {
+            return;
+        }
+        const privacyPolicy = body.params?.["m.login.terms"]?.policies?.privacy_policy;
+        if (!privacyPolicy || typeof privacyPolicy !== "object") {
+            return;
+        }
+        const firstLang = Object.keys(privacyPolicy).find(k => k !== "version");
+        const languagePolicy = privacyPolicy[lang] || privacyPolicy[firstLang];
+        return toHttpUrl(languagePolicy?.url);
     }
 
     mxcUrlThumbnail(url, width, height, method) {
@@ -127,6 +137,32 @@ function parseMxcUrl(url) {
     } else {
         return null;
     }
+}
+
+/**
+ * Returns `value` normalised if it is an absolute http: or https: URL, otherwise undefined.
+ * Rejects other schemes (e.g. javascript:, data:), relative and protocol-relative URLs.
+ * Any embedded credentials are stripped.
+ */
+export function toHttpUrl(value) {
+    if (typeof value !== "string") {
+        return;
+    }
+    let url;
+    try {
+        // no base URL, so anything that isn't absolute throws
+        url = new URL(value);
+    } catch (err) {
+        return;
+    }
+    if (url.protocol !== "https:" && url.protocol !== "http:") {
+        return;
+    }
+    // Strip embedded credentials, as userinfo can disguise the real host when the
+    // URL is displayed, e.g. https://matrix.org%2Fprivacy@evil.example/
+    url.username = "";
+    url.password = "";
+    return url.href;
 }
 
 function encodeQueryParams(queryParams) {

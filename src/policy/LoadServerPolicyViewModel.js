@@ -23,6 +23,9 @@ export class LoadServerPolicyViewModel extends ViewModel {
         this.server = options.server;
         this.message = `Looking up ${this.server} privacy policy…`;
         this.loading = false;
+        // validated absolute http(s) URL, see HomeServer.getPrivacyPolicyUrl
+        this.policyUrl = null;
+        this.policyOrigin = null;
     }
 
     async load() {
@@ -33,8 +36,12 @@ export class LoadServerPolicyViewModel extends ViewModel {
             if (homeserver) {
                 const url = await homeserver.getPrivacyPolicyUrl();
                 if (url) {
-                    this.message = `Loading ${this.server} privacy policy now…`;
-                    this.openLink(url);
+                    // The URL is supplied by the server, so show where it leads
+                    // rather than redirecting to it automatically.
+                    this.loading = false;
+                    this.policyUrl = url;
+                    this.policyOrigin = new URL(url).origin;
+                    this.message = `${this.server} privacy policy`;
                 } else {
                     this.loading = false;
                     this.message = `${this.server} does not declare a privacy policy.`;
