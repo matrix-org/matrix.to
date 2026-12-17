@@ -19,6 +19,7 @@ import {
     Platform,
     LinkKind,
     AppleStoreLink,
+    PlayStoreLink,
     WebsiteLink,
 } from "../types.js";
 
@@ -52,6 +53,7 @@ export class MindRoomChat {
             Platform.macOS,
             Platform.Linux,
             Platform.iOS,
+            Platform.Android,
         ];
     }
     get description() {
@@ -64,6 +66,7 @@ export class MindRoomChat {
             case Platform.macOS:
             case Platform.Linux:
             case Platform.iOS:
+            case Platform.Android:
                 return Maturity.Stable;
         }
     }
@@ -79,7 +82,8 @@ export class MindRoomChat {
         let path;
         switch (link.kind) {
             case LinkKind.User:
-                if (platform === Platform.iOS) {
+                // Neither mobile app intercepts /direct/create.
+                if (platform === Platform.iOS || platform === Platform.Android) {
                     return;
                 }
                 path = `direct/create?userId=${encodeURIComponent(link.identifier)}`;
@@ -99,7 +103,7 @@ export class MindRoomChat {
         }
 
         const isWebPlatform = platform === Platform.DesktopWeb || platform === Platform.MobileWeb;
-        // Always use chat.mindroom.chat on iOS so Universal Links intercept room and event links;
+        // Use the default host for iOS Universal Links and Android App Links;
         // only honor a preferred web instance on web platforms.
         let instanceHost = trustedWebInstances[0];
         if (isWebPlatform && trustedWebInstances.includes(link.webInstances[this.id])) {
@@ -120,6 +124,8 @@ export class MindRoomChat {
         switch (platform) {
             case Platform.iOS:
                 return [new AppleStoreLink("mindroom-ai", "id6760272172")];
+            case Platform.Android:
+                return [new PlayStoreLink("com.mindroom_ai.app")];
             case Platform.macOS:
             case Platform.Linux:
                 return [new WebsiteLink("https://github.com/mindroom-ai/mindroom-chat/releases")];
