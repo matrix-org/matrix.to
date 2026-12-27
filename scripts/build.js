@@ -60,6 +60,7 @@ async function build() {
     await assets.write(`bundle.js`, await buildJs("src/bootstrap.js", assets, ["src/polyfill.js"]));
     await assets.write(`bundle.css`, await buildCss("css/main.css", targetDir, assets));
     await assets.writeUnhashed(".well-known/apple-app-site-association", buildAppleAssociatedAppsFile(createClients()));
+    await assets.writeUnhashed(".well-known/assetlinks.json", buildAndroidAssetLinksFile(createClients()));
     await assets.writeUnhashed("index.html", await buildHtml(assets));
     await assets.writeUnhashed("img/matrix-badge.svg", await fs.readFile(path.join(projectDir, "images-nohash/matrix-badge.svg")));
     const globalHash = assets.hashForAll();
@@ -134,6 +135,19 @@ function buildAppleAssociatedAppsFile(clients) {
             ]
         }
     });
+}
+
+// Android only opens matrix.to links in an app by itself if this file lists the app.
+function buildAndroidAssetLinksFile(clients) {
+    const apps = clients.map(c => c.androidAssociatedApp).flat().filter(app => !!app);
+    return JSON.stringify(apps.map(({packageName, certFingerprints}) => ({
+        relation: ["delegate_permission/common.handle_all_urls"],
+        target: {
+            namespace: "android_app",
+            package_name: packageName,
+            sha256_cert_fingerprints: certFingerprints
+        }
+    })));
 }
 
 async function buildCss(entryPath, targetDir, assets) {

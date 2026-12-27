@@ -23,6 +23,15 @@ import {Link} from "../../Link.js";
  */
 export class Robrix {
     get id() { return "robrix"; }
+    // The certificate is the one that Google Play signs Robrix with.
+    get androidAssociatedApp() {
+        return {
+            packageName: "rs.robius.robrix",
+            certFingerprints: [
+                "7B:C4:92:F9:DE:87:4A:A3:F2:80:58:B7:F6:71:C6:41:B3:E7:4B:A5:AD:10:3C:E9:03:8E:EF:46:F7:CB:23:D5"
+            ]
+        };
+    }
     get name() { return "Robrix"; }
     get icon() { return "images/client-icons/robrix.svg"; }
     get author() { return "Project Robius"; }
